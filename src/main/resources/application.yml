@@ -1,0 +1,25 @@
+telegram:
+  bot:
+    username: mytestvuebot
+    token: 8136096739:AAHSUMU3Slf1n9PhNB8NEhPE3pDl-DLeo-w
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/support
+    username: mukarit
+    password: 1234
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+
+logging:
+  level:
+    root: INFO
+    com.mukarit: DEBUG
