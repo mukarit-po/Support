@@ -1,18 +1,18 @@
 package com.mukarit.support_demo.service
 
-import com.mukarit.support_demo.ChatHistoryResponse
-import com.mukarit.support_demo.Message
-import com.mukarit.support_demo.MessageRepository
-import com.mukarit.support_demo.MessageResponse
-import com.mukarit.support_demo.MessageStatsResponse
-import com.mukarit.support_demo.MessageType
-import com.mukarit.support_demo.OperatorRepository
-import com.mukarit.support_demo.Role
-import com.mukarit.support_demo.SendMessageRequest
-import com.mukarit.support_demo.SenderType
-import com.mukarit.support_demo.SessionRepository
-import com.mukarit.support_demo.SessionStatus
-import com.mukarit.support_demo.UserRepository
+import com.mukarit.support_demo.dto.ChatHistoryResponse
+import com.mukarit.support_demo.dto.MessageResponse
+import com.mukarit.support_demo.dto.MessageStatsResponse
+import com.mukarit.support_demo.dto.SendMessageRequest
+import com.mukarit.support_demo.entity.Message
+import com.mukarit.support_demo.enums.MessageType
+import com.mukarit.support_demo.enums.Role
+import com.mukarit.support_demo.enums.SenderType
+import com.mukarit.support_demo.enums.SessionStatus
+import com.mukarit.support_demo.repository.MessageRepository
+import com.mukarit.support_demo.repository.OperatorRepository
+import com.mukarit.support_demo.repository.SessionRepository
+import com.mukarit.support_demo.repository.UserRepository
 import org.springframework.stereotype.Service
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -52,7 +52,10 @@ class MessageService(
             text = request.text,
             messageType = request.messageType,
             sentAt = LocalDateTime.now(),
-            senderChatId = request.senderChatId
+            senderChatId = request.senderChatId,
+            telegramMessageId = request.telegramMessageId,
+            forwardedMessageId = request.forwardedMessageId,
+            replyTo = request.replyTo
         )
 
         val saved = messageRepository.save(message)
@@ -298,7 +301,6 @@ class MessageService(
                 MessageType.PHOTO -> sb.appendLine("  [Photo] ${message.text ?: ""}")
                 MessageType.DOCUMENT -> sb.appendLine("  [Document] ${message.text ?: ""}")
                 MessageType.VOICE -> sb.appendLine("  [Voice Message]")
-                else -> {}
             }
 
             sb.appendLine()

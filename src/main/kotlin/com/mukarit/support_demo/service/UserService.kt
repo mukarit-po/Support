@@ -1,18 +1,14 @@
 package com.mukarit.support_demo.service
 
-import com.mukarit.support_demo.BlockUserRequest
-import com.mukarit.support_demo.Operator
-import com.mukarit.support_demo.OperatorRepository
-import com.mukarit.support_demo.OperatorResponse
-import com.mukarit.support_demo.OperatorStatus
-import com.mukarit.support_demo.Role
-import com.mukarit.support_demo.SetOperatorRequest
-import com.mukarit.support_demo.StatisticsResponse
-import com.mukarit.support_demo.User
-import com.mukarit.support_demo.UserRegisterRequest
-import com.mukarit.support_demo.UserRepository
-import com.mukarit.support_demo.UserResponse
-import com.mukarit.support_demo.UserStatus
+import com.mukarit.support_demo.dto.*
+import com.mukarit.support_demo.entity.Operator
+import com.mukarit.support_demo.entity.User
+import com.mukarit.support_demo.enums.Lang
+import com.mukarit.support_demo.enums.OperatorStatus
+import com.mukarit.support_demo.enums.Role
+import com.mukarit.support_demo.enums.UserStatus
+import com.mukarit.support_demo.repository.OperatorRepository
+import com.mukarit.support_demo.repository.UserRepository
 import org.springframework.stereotype.Service
 
 @Service
@@ -104,7 +100,6 @@ class UserService(
         val operator = Operator(
             user = user,
             operatorStatus = OperatorStatus.OFFLINE,
-            language = user.language,
             supportedLanguages = request.supportedLanguages.toMutableSet(),
             rating = 0.0,
             numberOfSessions = 0
@@ -210,5 +205,13 @@ class UserService(
         val deleted = userRepository.save(user)
 
         return UserResponse.from(deleted)
+    }
+
+    fun updateLanguage(chatId: Long, lang: Lang): UserResponse {
+        val user = userRepository.findByChatId(chatId)
+            ?: throw IllegalArgumentException("User not found: $chatId")
+        user.language = lang
+        val updated = userRepository.save(user)
+        return UserResponse.from(updated)
     }
 }

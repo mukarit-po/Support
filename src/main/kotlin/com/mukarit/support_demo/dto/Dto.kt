@@ -1,4 +1,7 @@
-package com.mukarit.support_demo
+package com.mukarit.support_demo.dto
+
+import com.mukarit.support_demo.entity.*
+import com.mukarit.support_demo.enums.*
 
 import java.time.LocalDateTime
 
@@ -42,8 +45,7 @@ data class OperatorResponse(
     val status: OperatorStatus,
     val supportedLanguages: Set<Lang>,
     val rating: Double,
-    val numberOfSessions: Int,
-    val language: Lang
+    val numberOfSessions: Int
 ) {
     companion object {
         fun from(operator: Operator) = OperatorResponse(
@@ -53,8 +55,7 @@ data class OperatorResponse(
             status = operator.operatorStatus,
             supportedLanguages = operator.supportedLanguages,
             rating = operator.rating,
-            numberOfSessions = operator.numberOfSessions,
-            language = operator.language
+            numberOfSessions = operator.numberOfSessions
         )
     }
 }
@@ -111,7 +112,10 @@ data class SendMessageRequest(
     val senderType: SenderType,
     val text: String?,
     val fileId: String?,
-    val messageType: MessageType = MessageType.TEXT
+    val messageType: MessageType = MessageType.TEXT,
+    val telegramMessageId: Int? = null,
+    val forwardedMessageId: Int? = null,
+    val replyTo: Message? = null
 )
 
 data class MessageResponse(

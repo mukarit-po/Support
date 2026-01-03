@@ -1,4 +1,7 @@
-package com.mukarit.support_demo
+package com.mukarit.support_demo.repository
+
+import com.mukarit.support_demo.entity.*
+import com.mukarit.support_demo.enums.*
 
 import jakarta.persistence.EntityManager
 import org.springframework.data.domain.Page
@@ -13,6 +16,10 @@ import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Repository
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
+import jakarta.persistence.LockModeType
+import org.springframework.data.jpa.repository.Lock
+import org.springframework.data.jpa.repository.Query
+import org.springframework.data.repository.query.Param
 
 
 @NoRepositoryBean
@@ -54,22 +61,30 @@ interface UserRepository : BaseRepository<User>{
     fun existsByPhoneNumber(phoneNumber: String): Boolean
 }
 
+
 @Repository
 interface OperatorRepository : BaseRepository<Operator>{
-    fun findByUserChatId(chatId: Long): Operator?
+    @Query("select o from Operator o where o.user.chatId = :chatId")
+    fun findByUserChatId(@Param("chatId") chatId: Long): Operator?
     fun findByUser(user: User): Operator?
     fun findByOperatorStatus(status: OperatorStatus): List<Operator>
-    fun findByOperatorStatusAndSupportedLanguagesContaining(
-        status: OperatorStatus,
-        language: Lang
+
+    @Query("SELECT o FROM Operator o JOIN o.supportedLanguages l WHERE o.operatorStatus = :status AND l = :language AND o.deleted = false")
+    fun findAvailable(
+        @Param("status") status: OperatorStatus,
+        @Param("language") language: Lang
     ): List<Operator>
+
     fun findBySupportedLanguagesContaining(language: Lang): List<Operator>
 }
+
 
 @Repository
 interface SessionRepository : BaseRepository<Session>{
     fun findByUserAndChatStatus(user: User, status: SessionStatus): Session?
     fun findByOperatorAndChatStatus(operator: Operator, status: SessionStatus): Session?
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    fun findFirstByChatStatusOrderByStartedAtAsc(status: SessionStatus): Session?
     fun findAllByOperatorAndChatStatus(operator: Operator, status: SessionStatus): List<Session>
     fun findByUserOrderByStartedAtDesc(user: User): List<Session>
     fun findByOperatorOrderByStartedAtDesc(operator: Operator): List<Session>
@@ -93,6 +108,8 @@ interface MessageRepository : BaseRepository<Message>{
     fun countBySenderAndSenderType(sender: User, senderType: SenderType): Long
     fun findFirstBySessionOrderBySentAtAsc(session: Session): Message?
     fun findFirstBySessionOrderBySentAtDesc(session: Session): Message?
+    fun findBySessionAndTelegramMessageId(session: Session, telegramMessageId: Int): Message?
+    fun findBySessionAndForwardedMessageId(session: Session, forwardedMessageId: Int): Message?
 }
 
 @Repository

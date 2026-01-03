@@ -1,4 +1,4 @@
-package com.mukarit.support_demo
+package com.mukarit.support_demo.telegram.service
 
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Lazy

@@ -1,19 +1,20 @@
 package com.mukarit.support_demo.service
 
-import com.mukarit.support_demo.CreateSessionRequest
-import com.mukarit.support_demo.Lang
-import com.mukarit.support_demo.MessageRepository
-import com.mukarit.support_demo.Operator
-import com.mukarit.support_demo.OperatorRepository
-import com.mukarit.support_demo.OperatorStatus
-import com.mukarit.support_demo.Session
-import com.mukarit.support_demo.SessionRepository
-import com.mukarit.support_demo.SessionResponse
-import com.mukarit.support_demo.SessionStatisticsResponse
-import com.mukarit.support_demo.SessionStatus
-import com.mukarit.support_demo.UserRepository
-import com.mukarit.support_demo.UserStatus
+import com.mukarit.support_demo.dto.CreateSessionRequest
+import com.mukarit.support_demo.dto.SessionResponse
+import com.mukarit.support_demo.dto.SessionStatisticsResponse
+import com.mukarit.support_demo.entity.Operator
+import com.mukarit.support_demo.entity.Session
+import com.mukarit.support_demo.enums.Lang
+import com.mukarit.support_demo.enums.OperatorStatus
+import com.mukarit.support_demo.enums.SessionStatus
+import com.mukarit.support_demo.enums.UserStatus
+import com.mukarit.support_demo.repository.MessageRepository
+import com.mukarit.support_demo.repository.OperatorRepository
+import com.mukarit.support_demo.repository.SessionRepository
+import com.mukarit.support_demo.repository.UserRepository
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
 
 @Service
@@ -24,7 +25,7 @@ class SessionService(
     private val messageRepository: MessageRepository
 ) {
 
-    fun createSession(request: CreateSessionRequest): SessionResponse {
+    fun createSession(request: CreateSessionRequest): Session {
         val user = userRepository.findByChatId(request.userChatId)
             ?: throw IllegalArgumentException("User not found: ${request.userChatId}")
 
@@ -36,57 +37,49 @@ class SessionService(
         if (existingSession != null) {
             throw IllegalStateException("User already has an active session")
         }
+        val existingWaitingSession = sessionRepository.findByUserAndChatStatus(user, SessionStatus.WAITING)
+        if (existingWaitingSession != null) {
+            throw IllegalStateException("User already has a waiting session")
+        }
 
         val session = Session(
             user = user,
             operator = null,
             chatStatus = SessionStatus.WAITING,
-            ratingForOperator = 0.0,
-            waitingSince = LocalDateTime.now(),
-            operatorAssignedAt = null,
-            closedAt = null,
-            closedBy = null,
-            userFeedback = null
+            waitingSince = LocalDateTime.now()
         )
 
-        val saved = sessionRepository.save(session)
-
-        try {
-            assignOperatorToSession(saved.id!!, request.userLanguage)
-        } catch (e: Exception) {
-            println("No available operator: ${e.message}")
-        }
-
-        return SessionResponse.from(saved, 0)
+        return sessionRepository.save(session)
     }
 
-    fun assignOperatorToSession(sessionId: Long, userLanguage: Lang): SessionResponse {
-        val session = sessionRepository.findById(sessionId)
-            .orElseThrow { IllegalArgumentException("Session not found: $sessionId") }
+    @Transactional
+    fun matchmakeAndAssign(): Session? {
+        val waitingSessions = sessionRepository.findByChatStatus(SessionStatus.WAITING)
+            .sortedBy { it.startedAt }
 
-        if (session.chatStatus != SessionStatus.WAITING) {
-            throw IllegalStateException("Session is not in WAITING state")
+        for (waitingSession in waitingSessions) {
+            val userLanguage = waitingSession.user.language
+            val availableOperator = findAvailableOperator(userLanguage)
+
+            if (availableOperator != null) {
+                waitingSession.operator = availableOperator
+                waitingSession.chatStatus = SessionStatus.ACTIVE
+                waitingSession.operatorAssignedAt = LocalDateTime.now()
+
+                availableOperator.operatorStatus = OperatorStatus.BUSY
+                availableOperator.numberOfSessions += 1
+
+                operatorRepository.save(availableOperator)
+                return sessionRepository.save(waitingSession)
+            }
         }
 
-        val operator = findAvailableOperator(userLanguage)
-            ?: throw IllegalStateException("No available operators for language: $userLanguage")
-
-        session.operator = operator
-        session.chatStatus = SessionStatus.ACTIVE
-        session.operatorAssignedAt = LocalDateTime.now()
-
-        operator.operatorStatus = OperatorStatus.BUSY
-        operator.numberOfSessions += 1
-        operatorRepository.save(operator)
-
-        val updated = sessionRepository.save(session)
-
-        return SessionResponse.from(updated, 0)
+        return null
     }
 
     private fun findAvailableOperator(language: Lang): Operator? {
         val availableOperators = operatorRepository
-            .findByOperatorStatusAndSupportedLanguagesContaining(
+            .findAvailable(
                 OperatorStatus.ONLINE,
                 language
             )
@@ -94,10 +87,10 @@ class SessionService(
         if (availableOperators.isEmpty()) {
             return null
         }
-
-        return availableOperators.randomOrNull()
+        return availableOperators.minByOrNull { it.numberOfSessions }
     }
 
+    @Transactional
     fun closeSession(sessionId: Long, closedBy: Long): SessionResponse {
         val session = sessionRepository.findById(sessionId)
             .orElseThrow { IllegalArgumentException("Session not found: $sessionId") }
@@ -110,6 +103,8 @@ class SessionService(
         session.closedAt = LocalDateTime.now()
         session.closedBy = closedBy
 
+        val hasOperator = session.operator != null
+
         session.operator?.let { operator ->
             operator.operatorStatus = OperatorStatus.ONLINE
             operatorRepository.save(operator)
@@ -117,11 +112,15 @@ class SessionService(
 
         val closed = sessionRepository.save(session)
 
-        val messagesCount = messageRepository.countBySession(closed)
+        if (hasOperator) {
+            matchmakeAndAssign()
+        }
 
+        val messagesCount = messageRepository.countBySession(closed)
         return SessionResponse.from(closed, messagesCount)
     }
 
+    @Transactional
     fun forceCloseSession(sessionId: Long, adminChatId: Long): SessionResponse {
 
         val session = sessionRepository.findById(sessionId)
@@ -139,10 +138,13 @@ class SessionService(
 
         val closed = sessionRepository.save(session)
 
+        matchmakeAndAssign()
+
         val messagesCount = messageRepository.countBySession(closed)
         return SessionResponse.from(closed, messagesCount)
     }
 
+    @Transactional
     fun reassignOperator(
         sessionId: Long,
         newOperatorChatId: Long
@@ -173,6 +175,8 @@ class SessionService(
 
         session.operator = newOperator
         val updated = sessionRepository.save(session)
+
+        matchmakeAndAssign()
 
         val messagesCount = messageRepository.countBySession(updated)
         return SessionResponse.from(updated, messagesCount)
@@ -228,6 +232,7 @@ class SessionService(
         val user = userRepository.findByChatId(userChatId) ?: return null
 
         val session = sessionRepository.findByUserAndChatStatus(user, SessionStatus.ACTIVE)
+            ?: sessionRepository.findByUserAndChatStatus(user, SessionStatus.WAITING)
             ?: return null
 
         val messagesCount = messageRepository.countBySession(session)

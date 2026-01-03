@@ -1,5 +1,7 @@
 package com.mukarit.support_demo
 
+import com.mukarit.support_demo.repository.BaseRepositoryImpl
+import com.mukarit.support_demo.telegram.service.TelegramBot
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.runApplication
 import org.springframework.context.annotation.Bean

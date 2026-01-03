@@ -1,6 +1,6 @@
 package com.mukarit.support_demo.service
 
-import com.mukarit.support_demo.Lang
+import com.mukarit.support_demo.enums.Lang
 import org.springframework.context.MessageSource
 import org.springframework.stereotype.Service
 import java.util.Locale

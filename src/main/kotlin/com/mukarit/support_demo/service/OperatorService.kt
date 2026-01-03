@@ -1,13 +1,13 @@
 package com.mukarit.support_demo.service
 
-import com.mukarit.support_demo.Lang
-import com.mukarit.support_demo.Operator
-import com.mukarit.support_demo.OperatorRepository
-import com.mukarit.support_demo.OperatorResponse
-import com.mukarit.support_demo.OperatorStatsResponse
-import com.mukarit.support_demo.OperatorStatus
-import com.mukarit.support_demo.SessionRepository
-import com.mukarit.support_demo.SessionStatus
+import com.mukarit.support_demo.dto.OperatorResponse
+import com.mukarit.support_demo.dto.OperatorStatsResponse
+import com.mukarit.support_demo.entity.Operator
+import com.mukarit.support_demo.enums.Lang
+import com.mukarit.support_demo.enums.OperatorStatus
+import com.mukarit.support_demo.enums.SessionStatus
+import com.mukarit.support_demo.repository.OperatorRepository
+import com.mukarit.support_demo.repository.SessionRepository
 import org.springframework.stereotype.Service
 import java.time.Duration
 import java.time.LocalDateTime
@@ -19,13 +19,16 @@ class OperatorService(
 ) {
 
 
-
     fun updateSupportedLanguages(
         operatorChatId: Long,
         languages: Set<Lang>
     ): OperatorResponse {
         val operator = operatorRepository.findByUserChatId(operatorChatId)
             ?: throw IllegalArgumentException("Operator not found: $operatorChatId")
+
+        if (operator.operatorStatus == OperatorStatus.BUSY) {
+            throw IllegalStateException("Cannot update languages while in active session")
+        }
 
         if (languages.isEmpty()) {
             throw IllegalArgumentException("At least one language must be selected")
@@ -43,6 +46,10 @@ class OperatorService(
         val operator = operatorRepository.findByUserChatId(operatorChatId)
             ?: throw IllegalArgumentException("Operator not found: $operatorChatId")
 
+        if (operator.operatorStatus == OperatorStatus.BUSY) {
+            throw IllegalStateException("Cannot add language while in active session")
+        }
+
         if (operator.supportedLanguages.contains(language)) {
             throw IllegalStateException("Language already added: $language")
         }
@@ -56,6 +63,10 @@ class OperatorService(
     fun removeLanguage(operatorChatId: Long, language: Lang): OperatorResponse {
         val operator = operatorRepository.findByUserChatId(operatorChatId)
             ?: throw IllegalArgumentException("Operator not found: $operatorChatId")
+
+        if (operator.operatorStatus == OperatorStatus.BUSY) {
+            throw IllegalStateException("Cannot remove language while in active session")
+        }
 
         if (operator.supportedLanguages.size <= 1) {
             throw IllegalStateException("Cannot remove last language")
@@ -224,7 +235,6 @@ class OperatorService(
     }
 
 
-
     fun getAllOperators(): List<OperatorResponse> {
         return operatorRepository.findAll()
             .map { OperatorResponse.from(it) }
@@ -258,7 +268,6 @@ class OperatorService(
     }
 
 
-
     fun isOperatorAvailable(operatorChatId: Long): Boolean {
         val operator = operatorRepository.findByUserChatId(operatorChatId) ?: return false
         return operator.operatorStatus == OperatorStatus.ONLINE
@@ -271,12 +280,11 @@ class OperatorService(
 
 
     fun countAvailableOperators(language: Lang): Int {
-        return operatorRepository.findByOperatorStatusAndSupportedLanguagesContaining(
+        return operatorRepository.findAvailable(
             OperatorStatus.ONLINE,
             language
         ).size
     }
-
 
 
     fun getTopOperators(limit: Int = 10): List<OperatorResponse> {

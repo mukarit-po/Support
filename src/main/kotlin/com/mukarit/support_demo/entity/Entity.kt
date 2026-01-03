@@ -1,4 +1,6 @@
-package com.mukarit.support_demo
+package com.mukarit.support_demo.entity
+
+import com.mukarit.support_demo.enums.*
 
 import jakarta.persistence.CollectionTable
 import jakarta.persistence.Column
@@ -50,15 +52,14 @@ class User(
     @Enumerated(EnumType.STRING)
     var userStatus: UserStatus = UserStatus.ACTIVE,
     @Enumerated(EnumType.STRING)
-    val language: Lang = Lang.UZ,
+    var language: Lang = Lang.UZ,
     var ifBlockedTheReason: String? = null
 ) : BaseEntity()
 
 @Entity
 class Operator(
     @OneToOne val user: User,
-    @Enumerated(EnumType.STRING) var operatorStatus: OperatorStatus = OperatorStatus.ACTIVE,
-    val languages: Lang = Lang.UZ,
+    @Enumerated(EnumType.STRING) var operatorStatus: OperatorStatus = OperatorStatus.OFFLINE,
     @ElementCollection(fetch = FetchType.EAGER)
     @Enumerated(EnumType.STRING)
     @CollectionTable(
@@ -68,8 +69,7 @@ class Operator(
     @Column(name = "language")
     val supportedLanguages: MutableSet<Lang> = mutableSetOf(),
     var rating: Double = 0.0,
-    var numberOfSessions: Int = 0,
-    @Enumerated(EnumType.STRING) val language: Lang = Lang.UZ
+    var numberOfSessions: Int = 0
 ): BaseEntity()
 
 @Entity
@@ -83,42 +83,46 @@ class Session(
     var ratingForOperator: Double? = null,
     var startedAt: LocalDateTime = LocalDateTime.now(),
     var closedAt: LocalDateTime? = null,
-    var closedBy: Long?,
+    var closedBy: Long? = null,
     var userFeedback: String? = null
 ) : BaseEntity()
 
 @Entity
 class Message(
-    val senderChatId: Long,  // ✅ Sodda
+    val senderChatId: Long,
     @ManyToOne
     val sender: User,
     @Enumerated(EnumType.STRING)
     val senderType: SenderType,
     val messageType: MessageType,
-    val text: String? = null,
+    var text: String? = null,
     @ManyToOne
     val session: Session? = null,
     val sentAt: LocalDateTime = LocalDateTime.now(),
-    val fileId: String? = null
+    val fileId: String? = null,
+    val telegramMessageId: Int? = null,
+    val forwardedMessageId: Int? = null,
+    @ManyToOne
+    var replyTo: Message? = null
 ):BaseEntity()
 
 @Entity
 class AdminAction(
-    val adminChatId: Long,           // Qaysi admin
-    val adminName: String,            // Admin ismi (tez ko'rish uchun)
+    val adminChatId: Long,
+    val adminName: String,
 
     @Enumerated(EnumType.STRING)
-    val actionType: AdminActionType,  // Qanday action
+    val actionType: AdminActionType,
 
-    val targetChatId: Long? = null,   // Kimga (user/operator)
-    val targetName: String? = null,   // Nomi
+    val targetChatId: Long? = null,
+    val targetName: String? = null,
 
-    val sessionId: Long? = null,      // Agar session bilan bog'liq bo'lsa
+    val sessionId: Long? = null,
 
-    val oldValue: String? = null,     // O'zgartishdan oldin
-    val newValue: String? = null,     // O'zgartishdan keyin
+    val oldValue: String? = null,
+    val newValue: String? = null,
 
-    val reason: String? = null,       // Sabab/izoh
+    val reason: String? = null,
 
     val timestamp: LocalDateTime = LocalDateTime.now()
 ) : BaseEntity()
