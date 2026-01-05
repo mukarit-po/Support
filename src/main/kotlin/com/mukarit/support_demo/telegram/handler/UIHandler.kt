@@ -13,6 +13,7 @@ import org.telegram.telegrambots.meta.api.methods.BotApiMethod
 import org.telegram.telegrambots.meta.api.methods.send.SendDocument
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage
 import org.telegram.telegrambots.meta.api.methods.send.SendPhoto
+import org.telegram.telegrambots.meta.api.methods.send.SendSticker
 import org.telegram.telegrambots.meta.api.methods.send.SendVoice
 import org.telegram.telegrambots.meta.api.objects.Message
 import org.telegram.telegrambots.meta.bots.AbsSender
@@ -97,6 +98,15 @@ class UIHandler(
     fun execute(sendVideo: org.telegram.telegrambots.meta.api.methods.send.SendVideo): Message? {
         return try {
             bot.execute(sendVideo)
+        } catch (e: TelegramApiException) {
+            e.printStackTrace()
+            null
+        }
+    }
+
+    fun execute(sendSticker: SendSticker): Message? {
+        return try {
+            bot.execute(sendSticker)
         } catch (e: TelegramApiException) {
             e.printStackTrace()
             null

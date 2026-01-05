@@ -66,7 +66,7 @@ class OperatorController(
         return operatorService.getOperatorStatistics(chatId)
     }
 
-    @GetMapping
+    @GetMapping("/all")
     fun getAllOperators(): List<OperatorResponse> {
         return operatorService.getAllOperators()
     }

@@ -141,6 +141,21 @@ open class MessageService(
         return sendMessage(request)
     }
 
+    fun sendSticker(
+        sessionId: Long,
+        senderChatId: Long,
+        fileId: String
+    ): MessageResponse {
+        val request = SendMessageRequest(
+            sessionId = sessionId,
+            senderChatId = senderChatId,
+            text = null,
+            fileId = fileId,
+            messageType = MessageType.STICKER
+        )
+        return sendMessage(request)
+    }
+
 
     fun getChatHistory(sessionId: Long): ChatHistoryResponse {
         val session = sessionRepository.findById(sessionId)
@@ -310,6 +325,7 @@ open class MessageService(
                 MessageType.DOCUMENT -> sb.appendLine("  [Document] ${message.text ?: ""}")
                 MessageType.VOICE -> sb.appendLine("  [Voice Message]")
                 MessageType.VIDEO -> sb.appendLine("  [Video] ${message.text ?: ""}")
+                MessageType.STICKER -> sb.appendLine("  [Sticker]")
             }
 
             sb.appendLine()

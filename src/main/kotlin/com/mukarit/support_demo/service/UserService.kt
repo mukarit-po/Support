@@ -19,7 +19,7 @@ open class UserService(
 ) {
 
     @Transactional
-    open fun registerUser(request: UserRegisterRequest): UserResponse {
+    fun registerUser(request: UserRegisterRequest): UserResponse {
         userRepository.findByChatId(request.chatId)?.let {
             return UserResponse.from(it)
         }
@@ -48,8 +48,9 @@ open class UserService(
         return userRepository.existsByChatId(chatId)
     }
 
-    fun isUserExistsWithPhoneNumber(phoneNumber: String): Boolean {
-        return userRepository.existsByPhoneNumber(phoneNumber)
+    fun getAllUsers(): List<UserResponse> {
+        return userRepository.findAll()
+            .map { UserResponse.from(it) }
     }
 
 

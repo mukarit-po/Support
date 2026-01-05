@@ -1,7 +1,7 @@
 telegram:
   bot:
-    username: USERNAME
-    token: TOKEN
+    username: mytestvuebot
+    token: 8136096739:AAHSUMU3Slf1n9PhNB8NEhPE3pDl-DLeo-w
 
 spring:
   datasource:
@@ -12,7 +12,7 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: create
     show-sql: false
     properties:
       hibernate:

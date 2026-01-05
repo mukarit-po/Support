@@ -33,4 +33,9 @@ class UserController(
     fun getUserActiveSession(@PathVariable chatId: Long): SessionResponse? {
         return sessionService.getUserActiveSession(chatId)
     }
+
+    @GetMapping("/all")
+    fun getAllUsers(): List<UserResponse> {
+        return userService.getAllUsers()
+    }
 }

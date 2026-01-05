@@ -140,8 +140,6 @@ open class TelegramService(
             return
         }
 
-        // If no active session and no text, just return.
-        // This prevents unknown commands from being processed for non-text messages outside a session.
         if (text == null) return
 
         when (userInfo.role) {

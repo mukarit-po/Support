@@ -96,15 +96,16 @@ class RegistrationHandler(
             }
 
             RegistrationState.ENTERING_PHONE -> {
-                val phoneNumber = text.trim()
-                if (isValidPhoneNumber(phoneNumber)) {
-                    completeRegistration(chatId, registrationData, phoneNumber, onComplete)
-                }
-                else {
-                    val language = registrationData.language ?: Lang.UZ
-                    val invalidPhoneMessage = messageSourceService.getMessage("registration.phone.invalid", language)
-                    uiHandler.sendMessage(chatId, invalidPhoneMessage)
-                }
+                val language = registrationData.language ?: Lang.UZ
+                val enterPhoneMessage = messageSourceService.getMessage("registration.enter.phone", language)
+
+                val message = SendMessage.builder()
+                    .chatId(chatId.toString())
+                    .text(enterPhoneMessage)
+                    .replyMarkup(keyboardFactory.requestContactKeyboard(language))
+                    .build()
+
+                uiHandler.execute(message)
             }
             else -> {}
         }
@@ -159,11 +160,5 @@ class RegistrationHandler(
 
     fun clearRegistration(chatId: Long) {
         registrationStates.remove(chatId)
-    }
-
-    private fun isValidPhoneNumber(phone: String): Boolean {
-        if (phone.isBlank()) return false
-        val cleaned = phone.replace(Regex("[\\s\\-()]"), "")
-        return cleaned.matches(Regex("(\\+?\\d{7,15})"))
     }
 }

@@ -229,6 +229,34 @@ class SessionHandler(
                         )
                     )
                 }
+                message.hasSticker() -> {
+                    val sticker = message.sticker ?: return
+                    val sendSticker = org.telegram.telegrambots.meta.api.methods.send.SendSticker.builder()
+                        .chatId(toChatId.toString())
+                        .sticker(org.telegram.telegrambots.meta.api.objects.InputFile(sticker.fileId))
+                        .replyToMessageId(replyToMessageId)
+                        .build()
+                    val result = uiHandler.execute(sendSticker)
+
+                    val replyToEntity = if (message.isReply) {
+                        val replyId = message.replyToMessage?.messageId ?: -1
+                        messageRepository.findBySessionAndTelegramMessageId(session, replyId)
+                            ?: messageRepository.findBySessionAndForwardedMessageId(session, replyId)
+                    } else null
+
+                    messageService.sendMessage(
+                        SendMessageRequest(
+                            sessionId = sessionId,
+                            senderChatId = senderChatId,
+                            text = null,
+                            messageType = MessageType.STICKER,
+                            fileId = sticker.fileId,
+                            telegramMessageId = message.messageId,
+                            forwardedMessageId = result?.messageId,
+                            replyTo = replyToEntity
+                        )
+                    )
+                }
             }
         } catch (e: Exception) {
             logger.error("Error forwarding message: ${e.message}", e)

@@ -102,24 +102,3 @@ class Message(
     @ManyToOne
     var replyTo: Message? = null
 ): BaseEntity()
-
-@Entity
-class AdminAction(
-    var adminChatId: Long = 0L,
-    var adminName: String = "",
-    @Enumerated(EnumType.STRING)
-    var actionType: AdminActionType = AdminActionType.OTHER,
-    var targetChatId: Long? = null,
-    var targetName: String? = null,
-    var sessionId: Long? = null,
-    var oldValue: String? = null,
-    var newValue: String? = null,
-    var reason: String? = null
-) : BaseEntity()
-
-@Entity
-class OperatorBreak(
-    var operatorChatId: Long = 0L,
-    var endTime: LocalDateTime? = null,
-    var reason: String? = null
-): BaseEntity()

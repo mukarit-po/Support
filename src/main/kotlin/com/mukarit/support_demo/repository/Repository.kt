@@ -54,7 +54,6 @@ open class BaseRepositoryImpl<T : BaseEntity>(
 @Repository
 interface UserRepository : BaseRepository<User>{
     fun findByChatId(chatId: Long): User?
-    fun findByPhoneNumber(phoneNumber: String): User?
     fun existsByChatId(chatId: Long): Boolean
     fun countByRole(role: Role): Long
     fun countByUserStatus(status: UserStatus): Long
@@ -84,8 +83,6 @@ interface OperatorRepository : BaseRepository<Operator>{
 interface SessionRepository : BaseRepository<Session>{
     fun findByUserAndChatStatus(user: User, status: SessionStatus): Session?
     fun findByOperatorAndChatStatus(operator: Operator, status: SessionStatus): Session?
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    fun findFirstByChatStatusOrderByCreatedDateAsc(status: SessionStatus): Session?
     fun findAllByOperatorAndChatStatus(operator: Operator, status: SessionStatus): List<Session>
     fun findByUserOrderByCreatedDateDesc(user: User): List<Session>
     fun findByOperatorOrderByCreatedDateDesc(operator: Operator): List<Session>
@@ -94,9 +91,6 @@ interface SessionRepository : BaseRepository<Session>{
     fun countByCreatedDateAfter(date: LocalDateTime): Long
     fun countByOperatorAndRatingForOperatorIsNotNull(operator: Operator): Long
 }
-
-@Repository
-interface OperatorBreakRepository : BaseRepository<OperatorBreak>
 
 @Repository
 interface MessageRepository : BaseRepository<Message>{
@@ -113,6 +107,3 @@ interface MessageRepository : BaseRepository<Message>{
     fun findBySessionAndTelegramMessageId(session: Session, telegramMessageId: Int): Message?
     fun findBySessionAndForwardedMessageId(session: Session, forwardedMessageId: Int): Message?
 }
-
-@Repository
-interface AdminActionRepository : BaseRepository<AdminAction>
