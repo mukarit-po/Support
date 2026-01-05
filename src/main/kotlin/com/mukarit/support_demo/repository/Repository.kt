@@ -32,7 +32,7 @@ interface BaseRepository<T : BaseEntity> : JpaRepository<T, Long>, JpaSpecificat
 }
 
 
-class BaseRepositoryImpl<T : BaseEntity>(
+open class BaseRepositoryImpl<T : BaseEntity>(
     entityInformation: JpaEntityInformation<T, Long>, entityManager: EntityManager
 ) : SimpleJpaRepository<T, Long>(entityInformation, entityManager), BaseRepository<T> {
 
@@ -54,6 +54,7 @@ class BaseRepositoryImpl<T : BaseEntity>(
 @Repository
 interface UserRepository : BaseRepository<User>{
     fun findByChatId(chatId: Long): User?
+    fun findByPhoneNumber(phoneNumber: String): User?
     fun existsByChatId(chatId: Long): Boolean
     fun countByRole(role: Role): Long
     fun countByUserStatus(status: UserStatus): Long
@@ -84,13 +85,14 @@ interface SessionRepository : BaseRepository<Session>{
     fun findByUserAndChatStatus(user: User, status: SessionStatus): Session?
     fun findByOperatorAndChatStatus(operator: Operator, status: SessionStatus): Session?
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    fun findFirstByChatStatusOrderByStartedAtAsc(status: SessionStatus): Session?
+    fun findFirstByChatStatusOrderByCreatedDateAsc(status: SessionStatus): Session?
     fun findAllByOperatorAndChatStatus(operator: Operator, status: SessionStatus): List<Session>
-    fun findByUserOrderByStartedAtDesc(user: User): List<Session>
-    fun findByOperatorOrderByStartedAtDesc(operator: Operator): List<Session>
+    fun findByUserOrderByCreatedDateDesc(user: User): List<Session>
+    fun findByOperatorOrderByCreatedDateDesc(operator: Operator): List<Session>
     fun findByChatStatus(status: SessionStatus): List<Session>
     fun countByChatStatus(status: SessionStatus): Long
-    fun countByStartedAtAfter(date: LocalDateTime): Long
+    fun countByCreatedDateAfter(date: LocalDateTime): Long
+    fun countByOperatorAndRatingForOperatorIsNotNull(operator: Operator): Long
 }
 
 @Repository
@@ -99,15 +101,15 @@ interface OperatorBreakRepository : BaseRepository<OperatorBreak>
 @Repository
 interface MessageRepository : BaseRepository<Message>{
     fun countBySession(session: Session): Int
-    fun findBySessionOrderBySentAtAsc(session: Session): List<Message>
-    fun findBySessionOrderBySentAtDesc(session: Session): List<Message>
+    fun findBySessionOrderByCreatedDateAsc(session: Session): List<Message>
+    fun findBySessionOrderByCreatedDateDesc(session: Session): List<Message>
     fun findBySessionAndTextContainingIgnoreCase(session: Session, text: String): List<Message>
     fun findBySessionAndMessageType(session: Session, type: MessageType): List<Message>
     fun countBySessionAndSenderType(session: Session, senderType: SenderType): Int
     fun countBySessionAndMessageType(session: Session, messageType: MessageType): Int
     fun countBySenderAndSenderType(sender: User, senderType: SenderType): Long
-    fun findFirstBySessionOrderBySentAtAsc(session: Session): Message?
-    fun findFirstBySessionOrderBySentAtDesc(session: Session): Message?
+    fun findFirstBySessionOrderByCreatedDateAsc(session: Session): Message?
+    fun findFirstBySessionOrderByCreatedDateDesc(session: Session): Message?
     fun findBySessionAndTelegramMessageId(session: Session, telegramMessageId: Int): Message?
     fun findBySessionAndForwardedMessageId(session: Session, forwardedMessageId: Int): Message?
 }

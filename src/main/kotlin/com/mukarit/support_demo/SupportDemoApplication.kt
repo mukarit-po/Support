@@ -13,10 +13,10 @@ import org.telegram.telegrambots.updatesreceivers.DefaultBotSession
 @SpringBootApplication
 @EnableScheduling
 @EnableJpaRepositories(repositoryBaseClass = BaseRepositoryImpl::class)
-class SupportDemoApplication {
+open class SupportDemoApplication {
 
     @Bean
-    fun telegramBotsApi(telegramBot: TelegramBot): TelegramBotsApi {
+    open fun telegramBotsApi(telegramBot: TelegramBot): TelegramBotsApi {
         val botsApi = TelegramBotsApi(DefaultBotSession::class.java)
         botsApi.registerBot(telegramBot)
         return botsApi

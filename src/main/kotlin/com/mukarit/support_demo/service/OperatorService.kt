@@ -9,17 +9,19 @@ import com.mukarit.support_demo.enums.SessionStatus
 import com.mukarit.support_demo.repository.OperatorRepository
 import com.mukarit.support_demo.repository.SessionRepository
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import java.time.Duration
 import java.time.LocalDateTime
 
 @Service
-class OperatorService(
+open class OperatorService(
     private val operatorRepository: OperatorRepository,
     private val sessionRepository: SessionRepository
 ) {
 
 
-    fun updateSupportedLanguages(
+    @Transactional
+    open fun updateSupportedLanguages(
         operatorChatId: Long,
         languages: Set<Lang>
     ): OperatorResponse {
@@ -83,7 +85,8 @@ class OperatorService(
     }
 
 
-    fun goOnline(operatorChatId: Long): OperatorResponse {
+    @Transactional
+    open fun goOnline(operatorChatId: Long): OperatorResponse {
         val operator = operatorRepository.findByUserChatId(operatorChatId)
             ?: throw IllegalArgumentException("Operator not found: $operatorChatId")
 
@@ -224,7 +227,7 @@ class OperatorService(
         val totalDuration = closedSessions
             .mapNotNull { session ->
                 session.closedAt?.let { end ->
-                    Duration.between(session.startedAt, end).toMinutes()
+                    Duration.between(session.createdDate!!, end).toMinutes()
                 }
             }
             .sum()

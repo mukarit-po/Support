@@ -6,9 +6,9 @@ import org.springframework.context.annotation.Configuration
 import org.springframework.context.support.ReloadableResourceBundleMessageSource
 
 @Configuration
-class I18nConfig {
+open class I18nConfig {
     @Bean
-    fun messageSource(): MessageSource {
+    open fun messageSource(): MessageSource {
         val messageSource = ReloadableResourceBundleMessageSource()
         messageSource.setBasename("classpath:chat")
         messageSource.setDefaultEncoding("UTF-8")

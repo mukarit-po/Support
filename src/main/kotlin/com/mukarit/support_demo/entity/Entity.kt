@@ -18,8 +18,6 @@ import jakarta.persistence.ManyToOne
 import jakarta.persistence.MappedSuperclass
 import jakarta.persistence.OneToOne
 import jakarta.persistence.Table
-import jakarta.persistence.Temporal
-import jakarta.persistence.TemporalType
 import org.hibernate.annotations.ColumnDefault
 import org.springframework.data.annotation.CreatedBy
 import org.springframework.data.annotation.CreatedDate
@@ -27,28 +25,25 @@ import org.springframework.data.annotation.LastModifiedBy
 import org.springframework.data.annotation.LastModifiedDate
 import org.springframework.data.jpa.domain.support.AuditingEntityListener
 import java.time.LocalDateTime
-import java.util.Date
 
 
 @MappedSuperclass
 @EntityListeners(AuditingEntityListener::class)
 abstract class BaseEntity(
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) var id: Long? = null,
-    @CreatedDate @Temporal(TemporalType.TIMESTAMP) var createdDate: Date? = null,
-    @LastModifiedDate @Temporal(TemporalType.TIMESTAMP) var modifiedDate: Date? = null,
-    @CreatedBy var createdBy: String? = null,
-    @LastModifiedBy var lastModifiedBy: String? = null,
-    @Column(nullable = false) @ColumnDefault(value = "false") var deleted: Boolean = false,
+    @CreatedDate var createdDate: LocalDateTime? = null,
+    @LastModifiedDate var modifiedDate: LocalDateTime? = null,
+    @Column(nullable = false) @ColumnDefault(value = "false") var deleted: Boolean = false
 )
 
 @Entity
 @Table(name = "\"user\"")
 class User(
-    val name: String = "",
-    val chatId: Long = 0,
-    val phoneNumber: String = "",
+    var name: String = "",
+    var chatId: Long = 0L,
+    var phoneNumber: String = "",
     @Enumerated(EnumType.STRING)
-    var role: Role,
+    var role: Role = Role.USER,
     @Enumerated(EnumType.STRING)
     var userStatus: UserStatus = UserStatus.ACTIVE,
     @Enumerated(EnumType.STRING)
@@ -58,8 +53,10 @@ class User(
 
 @Entity
 class Operator(
-    @OneToOne val user: User,
-    @Enumerated(EnumType.STRING) var operatorStatus: OperatorStatus = OperatorStatus.OFFLINE,
+    @OneToOne
+    var user: User = User(),
+    @Enumerated(EnumType.STRING)
+    var operatorStatus: OperatorStatus = OperatorStatus.OFFLINE,
     @ElementCollection(fetch = FetchType.EAGER)
     @Enumerated(EnumType.STRING)
     @CollectionTable(
@@ -67,21 +64,22 @@ class Operator(
         joinColumns = [JoinColumn(name = "operator_id")]
     )
     @Column(name = "language")
-    val supportedLanguages: MutableSet<Lang> = mutableSetOf(),
+    var supportedLanguages: MutableSet<Lang> = mutableSetOf(),
     var rating: Double = 0.0,
     var numberOfSessions: Int = 0
 ): BaseEntity()
 
 @Entity
 class Session(
-    @ManyToOne var operator: Operator?,
-    @ManyToOne val user: User,
-    val waitingSince: LocalDateTime? = null,
+    @ManyToOne
+    var operator: Operator? = null,
+    @ManyToOne
+    var user: User = User(),
+    var waitingSince: LocalDateTime? = null,
     var operatorAssignedAt: LocalDateTime? = null,
     @Enumerated(EnumType.STRING)
     var chatStatus: SessionStatus = SessionStatus.ACTIVE,
     var ratingForOperator: Double? = null,
-    var startedAt: LocalDateTime = LocalDateTime.now(),
     var closedAt: LocalDateTime? = null,
     var closedBy: Long? = null,
     var userFeedback: String? = null
@@ -89,47 +87,39 @@ class Session(
 
 @Entity
 class Message(
-    val senderChatId: Long,
     @ManyToOne
-    val sender: User,
+    var sender: User = User(),
     @Enumerated(EnumType.STRING)
-    val senderType: SenderType,
-    val messageType: MessageType,
+    var senderType: SenderType = SenderType.USER,
+    @Enumerated(EnumType.STRING)
+    var messageType: MessageType = MessageType.TEXT,
     var text: String? = null,
     @ManyToOne
-    val session: Session? = null,
-    val sentAt: LocalDateTime = LocalDateTime.now(),
-    val fileId: String? = null,
-    val telegramMessageId: Int? = null,
-    val forwardedMessageId: Int? = null,
+    var session: Session? = null,
+    var fileId: String? = null,
+    var telegramMessageId: Int? = null,
+    var forwardedMessageId: Int? = null,
     @ManyToOne
     var replyTo: Message? = null
-):BaseEntity()
+): BaseEntity()
 
 @Entity
 class AdminAction(
-    val adminChatId: Long,
-    val adminName: String,
-
+    var adminChatId: Long = 0L,
+    var adminName: String = "",
     @Enumerated(EnumType.STRING)
-    val actionType: AdminActionType,
-
-    val targetChatId: Long? = null,
-    val targetName: String? = null,
-
-    val sessionId: Long? = null,
-
-    val oldValue: String? = null,
-    val newValue: String? = null,
-
-    val reason: String? = null,
-
-    val timestamp: LocalDateTime = LocalDateTime.now()
+    var actionType: AdminActionType = AdminActionType.OTHER,
+    var targetChatId: Long? = null,
+    var targetName: String? = null,
+    var sessionId: Long? = null,
+    var oldValue: String? = null,
+    var newValue: String? = null,
+    var reason: String? = null
 ) : BaseEntity()
 
-@Entity class OperatorBreak(
-    val operatorChatId: Long,
-    val startTime: LocalDateTime,
-    val endTime: LocalDateTime? = null,
-    val reason: String? = null
+@Entity
+class OperatorBreak(
+    var operatorChatId: Long = 0L,
+    var endTime: LocalDateTime? = null,
+    var reason: String? = null
 ): BaseEntity()

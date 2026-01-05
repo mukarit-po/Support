@@ -70,7 +70,7 @@ class SessionController(
 
     @PostMapping("/{sessionId}/messages")
     fun sendMessage(@PathVariable sessionId: Long, @RequestBody request: SendMessageRequest): MessageResponse {
-        val updatedRequest = request.copy(sessionId = sessionId)
-        return messageService.sendMessage(updatedRequest)
+        request.sessionId = sessionId
+        return messageService.sendMessage(request)
     }
 }

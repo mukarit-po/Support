@@ -1,7 +1,7 @@
 telegram:
   bot:
-    username: mytestvuebot
-    token: 8136096739:AAHSUMU3Slf1n9PhNB8NEhPE3pDl-DLeo-w
+    username: USERNAME
+    token: TOKEN
 
 spring:
   datasource:
@@ -13,16 +13,16 @@ spring:
   jpa:
     hibernate:
       ddl-auto: update
-    show-sql: true
+    show-sql: false
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
-        format_sql: true
+        format_sql: false
 
 server:
-  port: 8081
+  port: 8080
 
 logging:
   level:
     root: INFO
-    com.mukarit: DEBUG
+    com.mukarit: INFO

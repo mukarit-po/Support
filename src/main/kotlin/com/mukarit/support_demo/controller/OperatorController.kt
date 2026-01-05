@@ -1,4 +1,4 @@
-﻿package com.mukarit.support_demo.controller
+package com.mukarit.support_demo.controller
 
 import com.mukarit.support_demo.dto.OperatorResponse
 import com.mukarit.support_demo.dto.OperatorStatsResponse

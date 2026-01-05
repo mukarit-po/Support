@@ -5,6 +5,7 @@ import com.mukarit.support_demo.dto.OperatorResponse
 import com.mukarit.support_demo.dto.SetOperatorRequest
 import com.mukarit.support_demo.dto.StatisticsResponse
 import com.mukarit.support_demo.dto.UserResponse
+import com.mukarit.support_demo.dto.WebUserCreateRequest
 import com.mukarit.support_demo.service.UserService
 import org.springframework.web.bind.annotation.*
 
@@ -13,6 +14,11 @@ import org.springframework.web.bind.annotation.*
 class AdminController(
     private val userService: UserService
 ) {
+
+    @PostMapping("/users/web")
+    fun createWebUser(@RequestBody request: WebUserCreateRequest): UserResponse {
+        return userService.createWebUser(request)
+    }
 
     @PostMapping("/operators")
     fun setOperator(@RequestBody request: SetOperatorRequest): OperatorResponse {

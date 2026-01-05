@@ -18,14 +18,15 @@ import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
 
 @Service
-class SessionService(
+open class SessionService(
     private val sessionRepository: SessionRepository,
     private val userRepository: UserRepository,
     private val operatorRepository: OperatorRepository,
     private val messageRepository: MessageRepository
 ) {
 
-    fun createSession(request: CreateSessionRequest): Session {
+    @Transactional
+    open fun createSession(request: CreateSessionRequest): Session {
         val user = userRepository.findByChatId(request.userChatId)
             ?: throw IllegalArgumentException("User not found: ${request.userChatId}")
 
@@ -53,9 +54,9 @@ class SessionService(
     }
 
     @Transactional
-    fun matchmakeAndAssign(): Session? {
+    open fun matchmakeAndAssign(): Session? {
         val waitingSessions = sessionRepository.findByChatStatus(SessionStatus.WAITING)
-            .sortedBy { it.startedAt }
+            .sortedBy { it.createdDate }
 
         for (waitingSession in waitingSessions) {
             val userLanguage = waitingSession.user.language
@@ -91,7 +92,7 @@ class SessionService(
     }
 
     @Transactional
-    fun closeSession(sessionId: Long, closedBy: Long): SessionResponse {
+    open fun closeSession(sessionId: Long, closedBy: Long): SessionResponse {
         val session = sessionRepository.findById(sessionId)
             .orElseThrow { IllegalArgumentException("Session not found: $sessionId") }
 
@@ -121,7 +122,7 @@ class SessionService(
     }
 
     @Transactional
-    fun forceCloseSession(sessionId: Long, adminChatId: Long): SessionResponse {
+    open fun forceCloseSession(sessionId: Long, adminChatId: Long): SessionResponse {
 
         val session = sessionRepository.findById(sessionId)
             .orElseThrow { IllegalArgumentException("Session not found: $sessionId") }
@@ -145,7 +146,7 @@ class SessionService(
     }
 
     @Transactional
-    fun reassignOperator(
+    open fun reassignOperator(
         sessionId: Long,
         newOperatorChatId: Long
     ): SessionResponse {
@@ -203,10 +204,17 @@ class SessionService(
         session.ratingForOperator = rating.toDouble()
 
         session.operator?.let { operator ->
-            val totalSessions = operator.numberOfSessions
+            val totalRatedSessions = sessionRepository.countByOperatorAndRatingForOperatorIsNotNull(operator)
             val currentRating = operator.rating
 
-            val newRating = ((currentRating * (totalSessions - 1)) + rating) / totalSessions
+            // If this is the first rating, totalRatedSessions will be 1 (after we saved it, but we haven't saved it yet)
+            // Wait, we haven't saved the session yet, so countByOperatorAndRatingForOperatorIsNotNull will not include this one.
+            
+            val newRating = if (totalRatedSessions == 0L) {
+                rating.toDouble()
+            } else {
+                ((currentRating * totalRatedSessions) + rating) / (totalRatedSessions + 1)
+            }
             operator.rating = newRating
 
             operatorRepository.save(operator)
@@ -255,7 +263,7 @@ class SessionService(
         val user = userRepository.findByChatId(userChatId)
             ?: throw IllegalArgumentException("User not found: $userChatId")
 
-        return sessionRepository.findByUserOrderByStartedAtDesc(user)
+        return sessionRepository.findByUserOrderByCreatedDateDesc(user)
             .map { session ->
                 val messagesCount = messageRepository.countBySession(session)
                 SessionResponse.from(session, messagesCount)
@@ -266,7 +274,7 @@ class SessionService(
         val operator = operatorRepository.findByUserChatId(operatorChatId)
             ?: throw IllegalArgumentException("Operator not found: $operatorChatId")
 
-        return sessionRepository.findByOperatorOrderByStartedAtDesc(operator)
+        return sessionRepository.findByOperatorOrderByCreatedDateDesc(operator)
             .map { session ->
                 val messagesCount = messageRepository.countBySession(session)
                 SessionResponse.from(session, messagesCount)
@@ -292,7 +300,7 @@ class SessionService(
 
     fun getTodaySessionsCount(): Long {
         val startOfDay = LocalDateTime.now().toLocalDate().atStartOfDay()
-        return sessionRepository.countByStartedAtAfter(startOfDay)
+        return sessionRepository.countByCreatedDateAfter(startOfDay)
     }
 
     fun getSessionStatistics(): SessionStatisticsResponse {

@@ -8,12 +8,11 @@ import org.telegram.telegrambots.meta.api.objects.Update
 
 @Component
 class TelegramBot(
-    @Value("\${telegram.bot.token}") private val botToken: String,
+    @Value("\${telegram.bot.token}") botToken: String,
     @Lazy private val telegramService: TelegramService
-) : TelegramLongPollingBot() {
+) : TelegramLongPollingBot(botToken) {
 
-    override fun getBotToken(): String = botToken
-
+    @Deprecated("Deprecated in Java")
     override fun getBotUsername(): String = "mytestvuebot"
 
     override fun onUpdateReceived(update: Update) {

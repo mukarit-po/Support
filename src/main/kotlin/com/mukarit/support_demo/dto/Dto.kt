@@ -72,7 +72,7 @@ data class SessionResponse(
     val operatorChatId: Long?,
     val operatorName: String?,
     val status: SessionStatus,
-    val startTime: LocalDateTime,
+    val startTime: LocalDateTime?,
     val endTime: LocalDateTime?,
     val rating: Double?,
     val messagesCount: Int
@@ -85,7 +85,7 @@ data class SessionResponse(
             operatorChatId = session.operator?.user?.chatId,
             operatorName = session.operator?.user?.name,
             status = session.chatStatus,
-            startTime = session.startedAt,
+            startTime = session.createdDate,
             endTime = session.closedAt,
             rating = session.ratingForOperator,
             messagesCount = messagesCount
@@ -106,10 +106,8 @@ data class ActiveSessionsResponse(
 )
 
 data class SendMessageRequest(
-    val sessionId: Long,
-    val sender: User?,
+    var sessionId: Long,
     val senderChatId: Long,
-    val senderType: SenderType,
     val text: String?,
     val fileId: String?,
     val messageType: MessageType = MessageType.TEXT,
@@ -126,17 +124,17 @@ data class MessageResponse(
     val text: String?,
     val fileId: String?,
     val messageType: MessageType,
-    val sentAt: LocalDateTime
+    val sentAt: LocalDateTime?
 ) {
     companion object {
         fun from(message: Message, senderName: String) = MessageResponse(
             id = message.id!!,
-            senderChatId = message.senderChatId,
+            senderChatId = message.sender.chatId,
             senderName = senderName,
             senderType = message.senderType,
             text = message.text,
             messageType = message.messageType,
-            sentAt = message.sentAt,
+            sentAt = message.createdDate,
             fileId = message.fileId
         )
     }
@@ -161,7 +159,7 @@ data class ChatHistoryResponse(
     val operatorChatId: Long?,
     val operatorName: String?,
     val sessionStatus: SessionStatus,
-    val startTime: LocalDateTime,
+    val startTime: LocalDateTime?,
     val endTime: LocalDateTime?,
     val messages: List<MessageResponse>
 )
@@ -196,4 +194,11 @@ data class OperatorStatsResponse(
     val hasActiveSession: Boolean,
     val supportedLanguages: Set<Lang>,
     val averageSessionDuration: Long?
+)
+
+data class WebUserCreateRequest(
+    val name: String,
+    val phoneNumber: String,
+    val role: Role,
+    val language: Lang
 )

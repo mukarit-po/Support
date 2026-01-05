@@ -93,4 +93,13 @@ class UIHandler(
             null
         }
     }
+
+    fun execute(sendVideo: org.telegram.telegrambots.meta.api.methods.send.SendVideo): Message? {
+        return try {
+            bot.execute(sendVideo)
+        } catch (e: TelegramApiException) {
+            e.printStackTrace()
+            null
+        }
+    }
 }

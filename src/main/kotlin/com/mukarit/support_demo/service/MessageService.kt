@@ -14,18 +14,20 @@ import com.mukarit.support_demo.repository.OperatorRepository
 import com.mukarit.support_demo.repository.SessionRepository
 import com.mukarit.support_demo.repository.UserRepository
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 @Service
-class MessageService(
+open class MessageService(
     private val messageRepository: MessageRepository,
     private val sessionRepository: SessionRepository,
     private val userRepository: UserRepository,
     private val operatorRepository: OperatorRepository
 ) {
 
-    fun sendMessage(request: SendMessageRequest): MessageResponse {
+    @Transactional
+    open fun sendMessage(request: SendMessageRequest): MessageResponse {
         val session = sessionRepository.findById(request.sessionId)
             .orElseThrow { IllegalArgumentException("Session not found: ${request.sessionId}") }
 
@@ -51,8 +53,6 @@ class MessageService(
             session = session,
             text = request.text,
             messageType = request.messageType,
-            sentAt = LocalDateTime.now(),
-            senderChatId = request.senderChatId,
             telegramMessageId = request.telegramMessageId,
             forwardedMessageId = request.forwardedMessageId,
             replyTo = request.replyTo
@@ -73,8 +73,6 @@ class MessageService(
             senderChatId = senderChatId,
             text = text,
             messageType = MessageType.TEXT,
-            sender = userRepository.findByChatId(senderChatId),
-            senderType = userRepository.findByChatId(senderChatId)?.let { SenderType.USER } ?: SenderType.OPERATOR,
             fileId = null
         )
         return sendMessage(request)
@@ -91,8 +89,6 @@ class MessageService(
             senderChatId = senderChatId,
             text = caption,
             messageType = MessageType.PHOTO,
-            sender = userRepository.findByChatId(senderChatId),
-            senderType = userRepository.findByChatId(senderChatId)?.let { SenderType.USER } ?: SenderType.OPERATOR,
             fileId = fileId,
         )
         return sendMessage(request)
@@ -109,9 +105,7 @@ class MessageService(
             senderChatId = senderChatId,
             text = fileName,
             fileId = fileId,
-            messageType = MessageType.DOCUMENT,
-            sender = userRepository.findByChatId(senderChatId),
-            senderType = userRepository.findByChatId(senderChatId)?.let { SenderType.USER } ?: SenderType.OPERATOR,
+            messageType = MessageType.DOCUMENT
         )
         return sendMessage(request)
     }
@@ -126,9 +120,23 @@ class MessageService(
             senderChatId = senderChatId,
             fileId = fileId,
             messageType = MessageType.VOICE,
-            sender = userRepository.findByChatId(senderChatId),
-            senderType = userRepository.findByChatId(senderChatId)?.let { SenderType.USER } ?: SenderType.OPERATOR,
             text = null
+        )
+        return sendMessage(request)
+    }
+
+    fun sendVideo(
+        sessionId: Long,
+        senderChatId: Long,
+        fileId: String,
+        caption: String? = null
+    ): MessageResponse {
+        val request = SendMessageRequest(
+            sessionId = sessionId,
+            senderChatId = senderChatId,
+            text = caption,
+            fileId = fileId,
+            messageType = MessageType.VIDEO
         )
         return sendMessage(request)
     }
@@ -138,7 +146,7 @@ class MessageService(
         val session = sessionRepository.findById(sessionId)
             .orElseThrow { IllegalArgumentException("Session not found: $sessionId") }
 
-        val messages = messageRepository.findBySessionOrderBySentAtAsc(session)
+        val messages = messageRepository.findBySessionOrderByCreatedDateAsc(session)
             .map { message ->
                 MessageResponse.from(message, message.sender.name)
             }
@@ -150,7 +158,7 @@ class MessageService(
             operatorChatId = session.operator?.user?.chatId,
             operatorName = session.operator?.user?.name,
             sessionStatus = session.chatStatus,
-            startTime = session.startedAt,
+            startTime = session.createdDate,
             endTime = session.closedAt,
             messages = messages
         )
@@ -160,7 +168,7 @@ class MessageService(
         val session = sessionRepository.findById(sessionId)
             .orElseThrow { IllegalArgumentException("Session not found: $sessionId") }
 
-        return messageRepository.findBySessionOrderBySentAtDesc(session)
+        return messageRepository.findBySessionOrderByCreatedDateDesc(session)
             .take(limit)
             .reversed()
             .map { message ->
@@ -231,8 +239,8 @@ class MessageService(
         val documentCount = messageRepository.countBySessionAndMessageType(session, MessageType.DOCUMENT)
         val voiceCount = messageRepository.countBySessionAndMessageType(session, MessageType.VOICE)
 
-        val firstMessage = messageRepository.findFirstBySessionOrderBySentAtAsc(session)
-        val lastMessage = messageRepository.findFirstBySessionOrderBySentAtDesc(session)
+        val firstMessage = messageRepository.findFirstBySessionOrderByCreatedDateAsc(session)
+        val lastMessage = messageRepository.findFirstBySessionOrderByCreatedDateDesc(session)
 
         return MessageStatsResponse(
             sessionId = sessionId,
@@ -242,8 +250,8 @@ class MessageService(
             photoCount = photoCount,
             documentCount = documentCount,
             voiceCount = voiceCount,
-            firstMessageTime = firstMessage?.sentAt,
-            lastMessageTime = lastMessage?.sentAt
+            firstMessageTime = firstMessage?.createdDate,
+            lastMessageTime = lastMessage?.createdDate
         )
     }
 
@@ -277,9 +285,9 @@ class MessageService(
         val chatHistory = getChatHistory(sessionId)
 
         val sb = StringBuilder()
-        sb.appendLine("=" .repeat(50))
+        sb.appendLine("=".repeat(50))
         sb.appendLine("CHAT HISTORY")
-        sb.appendLine("=" .repeat(50))
+        sb.appendLine("=".repeat(50))
         sb.appendLine("Session ID: ${chatHistory.sessionId}")
         sb.appendLine("User: ${chatHistory.userName} (${chatHistory.userChatId})")
         sb.appendLine("Operator: ${chatHistory.operatorName ?: "N/A"} (${chatHistory.operatorChatId ?: "N/A"})")
@@ -287,12 +295,12 @@ class MessageService(
         sb.appendLine("Start: ${chatHistory.startTime}")
         sb.appendLine("End: ${chatHistory.endTime ?: "Active"}")
         sb.appendLine("Messages: ${chatHistory.messages.size}")
-        sb.appendLine("=" .repeat(50))
+        sb.appendLine("=".repeat(50))
         sb.appendLine()
 
         chatHistory.messages.forEach { message ->
             val senderLabel = if (message.senderType == SenderType.USER) "USER" else "OPERATOR"
-            val time = message.sentAt.format(DateTimeFormatter.ofPattern("HH:mm:ss"))
+            val time = message.sentAt?.format(DateTimeFormatter.ofPattern("HH:mm:ss")) ?: "00:00:00"
 
             sb.appendLine("[$time] $senderLabel (${message.senderName}):")
 
@@ -301,6 +309,7 @@ class MessageService(
                 MessageType.PHOTO -> sb.appendLine("  [Photo] ${message.text ?: ""}")
                 MessageType.DOCUMENT -> sb.appendLine("  [Document] ${message.text ?: ""}")
                 MessageType.VOICE -> sb.appendLine("  [Voice Message]")
+                MessageType.VIDEO -> sb.appendLine("  [Video] ${message.text ?: ""}")
             }
 
             sb.appendLine()

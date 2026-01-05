@@ -10,14 +10,16 @@ import com.mukarit.support_demo.enums.UserStatus
 import com.mukarit.support_demo.repository.OperatorRepository
 import com.mukarit.support_demo.repository.UserRepository
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 
 @Service
-class UserService(
+open class UserService(
     private val userRepository: UserRepository,
     private val operatorRepository: OperatorRepository
 ) {
 
-    fun registerUser(request: UserRegisterRequest): UserResponse {
+    @Transactional
+    open fun registerUser(request: UserRegisterRequest): UserResponse {
         userRepository.findByChatId(request.chatId)?.let {
             return UserResponse.from(it)
         }
@@ -213,5 +215,22 @@ class UserService(
         user.language = lang
         val updated = userRepository.save(user)
         return UserResponse.from(updated)
+    }
+
+    fun createWebUser(request: WebUserCreateRequest): UserResponse {
+        if (userRepository.existsByPhoneNumber(request.phoneNumber)) {
+            throw IllegalStateException("User with phone number ${request.phoneNumber} already exists")
+        }
+
+        val user = User(
+            name = request.name,
+            phoneNumber = request.phoneNumber,
+            role = request.role,
+            userStatus = UserStatus.ACTIVE,
+            language = request.language
+        )
+
+        val saved = userRepository.save(user)
+        return UserResponse.from(saved)
     }
 }

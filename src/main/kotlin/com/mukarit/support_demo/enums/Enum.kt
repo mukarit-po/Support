@@ -21,7 +21,7 @@ enum class SessionStatus {
 }
 
 enum class MessageType {
-    TEXT, PHOTO, DOCUMENT, VOICE
+    TEXT, PHOTO, DOCUMENT, VOICE, VIDEO
 }
 
 enum class SenderType {
@@ -29,7 +29,7 @@ enum class SenderType {
 }
 
 enum class AdminActionType {
-    SET_OPERATOR, REMOVE_OPERATOR, BLOCK_USER, UNBLOCK_USER, BROADCAST
+    SET_OPERATOR, REMOVE_OPERATOR, BLOCK_USER, UNBLOCK_USER, BROADCAST, OTHER
 }
 
 enum class RegistrationState {

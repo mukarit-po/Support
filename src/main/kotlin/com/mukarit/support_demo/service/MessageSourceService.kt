@@ -13,10 +13,8 @@ class MessageSourceService(
 
     fun getMessage(key: String, locale: Locale, vararg args: Any?): String {
         return try {
-
-            @Suppress("UNCHECKED_CAST")
-            val argsArray = args as Array<out Any>
-            messageSource.getMessage(key, argsArray, locale)
+            val nonNullArgs = args.map { it ?: "" }.toTypedArray()
+            messageSource.getMessage(key, nonNullArgs, locale)
         } catch (e: Exception) {
             "??$key??"
         }

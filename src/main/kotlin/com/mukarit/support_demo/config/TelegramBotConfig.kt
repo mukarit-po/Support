@@ -5,7 +5,7 @@ import org.springframework.context.annotation.Configuration
 
 @Configuration
 @ConfigurationProperties(prefix = "telegram.bot")
-class TelegramBotConfig(
+open class TelegramBotConfig(
     var token: String = "",
     var username: String = ""
 )

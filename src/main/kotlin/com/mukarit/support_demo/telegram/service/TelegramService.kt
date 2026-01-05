@@ -12,7 +12,7 @@ import org.telegram.telegrambots.meta.api.objects.Update
 import org.telegram.telegrambots.meta.api.objects.User as TelegramUser
 
 @Service
-class TelegramService(
+open class TelegramService(
     private val userService: UserService,
     private val sessionService: SessionService,
     private val messageSourceService: MessageSourceService,
@@ -23,6 +23,7 @@ class TelegramService(
     private val adminHandler: AdminHandler,
     private val uiHandler: UIHandler
 ) {
+    private val logger = org.slf4j.LoggerFactory.getLogger(TelegramService::class.java)
 
     fun handle(update: Update) {
         try {
@@ -33,7 +34,7 @@ class TelegramService(
                 update.hasMessage() -> handleMessage(update)
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            logger.error("Error handling update: ${e.message}", e)
             val chatId = update.message?.chatId ?: update.callbackQuery?.message?.chatId ?: update.editedMessage?.chatId
             if (chatId != null) {
                 val language = try {
@@ -98,7 +99,7 @@ class TelegramService(
                     .build()
             )
         } catch (e: Exception) {
-            e.printStackTrace()
+            logger.error("Error answering callback query: ${e.message}", e)
         }
     }
 
@@ -139,6 +140,8 @@ class TelegramService(
             return
         }
 
+        // If no active session and no text, just return.
+        // This prevents unknown commands from being processed for non-text messages outside a session.
         if (text == null) return
 
         when (userInfo.role) {
@@ -158,7 +161,7 @@ class TelegramService(
         }
     }
 
-    private fun handleStartCommand(chatId: Long, telegramUser: TelegramUser) {
+    private fun handleStartCommand(chatId: Long, user: TelegramUser) {
         registrationHandler.clearRegistration(chatId)
 
         if (userService.isUserExists(chatId)) {
@@ -169,7 +172,7 @@ class TelegramService(
             }
             uiHandler.welcomeUser(chatId, userInfo.language, userInfo.role)
         } else {
-            registrationHandler.startRegistration(chatId, telegramUser)
+            registrationHandler.startRegistration(chatId, user)
         }
     }
 }

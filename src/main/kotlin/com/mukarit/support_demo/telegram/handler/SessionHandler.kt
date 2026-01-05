@@ -30,12 +30,13 @@ class SessionHandler(
     private val sessionRepository: SessionRepository,
     private val messageRepository: MessageRepository
 ) {
-    private val scheduler = Executors.newSingleThreadScheduledExecutor()
+    private val logger = org.slf4j.LoggerFactory.getLogger(SessionHandler::class.java)
+    private val scheduler = Executors.newScheduledThreadPool(Runtime.getRuntime().availableProcessors())
 
     fun handleUserSessionMessage(chatId: Long, update: Update, session: SessionResponse) {
+        val message = update.message ?: return
         val user = userService.getUserInfo(chatId)
         val lang = user.language
-        val message = update.message
         val text = if (message.hasText()) message.text else null
         val closeSessionText = messageSourceService.getMessage("session.close.button", lang)
 
@@ -48,8 +49,8 @@ class SessionHandler(
     }
 
     fun handleOperatorSessionMessage(chatId: Long, update: Update, session: SessionResponse) {
+        val message = update.message ?: return
         val lang = userService.getUserInfo(chatId).language
-        val message = update.message
         val text = if (message.hasText()) message.text else null
         val closeSessionText = messageSourceService.getMessage("session.close.button", lang)
 
@@ -62,17 +63,17 @@ class SessionHandler(
     }
 
     private fun forwardMessage(toChatId: Long, update: Update, sessionId: Long) {
-        val message = update.message
+        val message = update.message ?: return
         val senderChatId = message.chatId
         val session = sessionRepository.findById(sessionId).orElse(null) ?: return
 
         var replyToMessageId: Int? = null
         if (message.isReply) {
-            val repliedToTelegramId = message.replyToMessage.messageId
+            val repliedToTelegramId = message.replyToMessage?.messageId ?: -1
             val originalMessage = messageRepository.findBySessionAndTelegramMessageId(session, repliedToTelegramId)
                 ?: messageRepository.findBySessionAndForwardedMessageId(session, repliedToTelegramId)
 
-            replyToMessageId = if (originalMessage?.senderChatId == toChatId) {
+            replyToMessageId = if (originalMessage?.sender?.chatId == toChatId) {
                 originalMessage?.telegramMessageId
             } else {
                 originalMessage?.forwardedMessageId
@@ -90,8 +91,9 @@ class SessionHandler(
                     val result = uiHandler.execute(sendMsg)
 
                     val replyToEntity = if (message.isReply) {
-                        messageRepository.findBySessionAndTelegramMessageId(session, message.replyToMessage.messageId)
-                            ?: messageRepository.findBySessionAndForwardedMessageId(session, message.replyToMessage.messageId)
+                        val replyId = message.replyToMessage?.messageId ?: -1
+                        messageRepository.findBySessionAndTelegramMessageId(session, replyId)
+                            ?: messageRepository.findBySessionAndForwardedMessageId(session, replyId)
                     } else null
 
                     messageService.sendMessage(
@@ -100,8 +102,6 @@ class SessionHandler(
                             senderChatId = senderChatId,
                             text = message.text,
                             messageType = MessageType.TEXT,
-                            sender = null,
-                            senderType = SenderType.USER, 
                             fileId = null,
                             telegramMessageId = message.messageId,
                             forwardedMessageId = result?.messageId,
@@ -110,7 +110,7 @@ class SessionHandler(
                     )
                 }
                 message.hasPhoto() -> {
-                    val photo = message.photo.maxByOrNull { it.fileSize } ?: return
+                    val photo = message.photo?.maxByOrNull { it.fileSize } ?: return
                     val sendPhoto = org.telegram.telegrambots.meta.api.methods.send.SendPhoto.builder()
                         .chatId(toChatId.toString())
                         .photo(org.telegram.telegrambots.meta.api.objects.InputFile(photo.fileId))
@@ -120,8 +120,9 @@ class SessionHandler(
                     val result = uiHandler.execute(sendPhoto)
 
                     val replyToEntity = if (message.isReply) {
-                        messageRepository.findBySessionAndTelegramMessageId(session, message.replyToMessage.messageId)
-                            ?: messageRepository.findBySessionAndForwardedMessageId(session, message.replyToMessage.messageId)
+                        val replyId = message.replyToMessage?.messageId ?: -1
+                        messageRepository.findBySessionAndTelegramMessageId(session, replyId)
+                            ?: messageRepository.findBySessionAndForwardedMessageId(session, replyId)
                     } else null
 
                     messageService.sendMessage(
@@ -130,8 +131,6 @@ class SessionHandler(
                             senderChatId = senderChatId,
                             text = message.caption,
                             messageType = MessageType.PHOTO,
-                            sender = null,
-                            senderType = SenderType.USER,
                             fileId = photo.fileId,
                             telegramMessageId = message.messageId,
                             forwardedMessageId = result?.messageId,
@@ -140,7 +139,7 @@ class SessionHandler(
                     )
                 }
                 message.hasDocument() -> {
-                    val doc = message.document
+                    val doc = message.document ?: return
                     val sendDoc = org.telegram.telegrambots.meta.api.methods.send.SendDocument.builder()
                         .chatId(toChatId.toString())
                         .document(org.telegram.telegrambots.meta.api.objects.InputFile(doc.fileId))
@@ -150,8 +149,9 @@ class SessionHandler(
                     val result = uiHandler.execute(sendDoc)
 
                     val replyToEntity = if (message.isReply) {
-                        messageRepository.findBySessionAndTelegramMessageId(session, message.replyToMessage.messageId)
-                            ?: messageRepository.findBySessionAndForwardedMessageId(session, message.replyToMessage.messageId)
+                        val replyId = message.replyToMessage?.messageId ?: -1
+                        messageRepository.findBySessionAndTelegramMessageId(session, replyId)
+                            ?: messageRepository.findBySessionAndForwardedMessageId(session, replyId)
                     } else null
 
                     messageService.sendMessage(
@@ -160,8 +160,6 @@ class SessionHandler(
                             senderChatId = senderChatId,
                             text = message.caption,
                             messageType = MessageType.DOCUMENT,
-                            sender = null,
-                            senderType = SenderType.USER,
                             fileId = doc.fileId,
                             telegramMessageId = message.messageId,
                             forwardedMessageId = result?.messageId,
@@ -170,7 +168,7 @@ class SessionHandler(
                     )
                 }
                 message.hasVoice() -> {
-                    val voice = message.voice
+                    val voice = message.voice ?: return
                     val sendVoice = org.telegram.telegrambots.meta.api.methods.send.SendVoice.builder()
                         .chatId(toChatId.toString())
                         .voice(org.telegram.telegrambots.meta.api.objects.InputFile(voice.fileId))
@@ -179,8 +177,9 @@ class SessionHandler(
                     val result = uiHandler.execute(sendVoice)
 
                     val replyToEntity = if (message.isReply) {
-                        messageRepository.findBySessionAndTelegramMessageId(session, message.replyToMessage.messageId)
-                            ?: messageRepository.findBySessionAndForwardedMessageId(session, message.replyToMessage.messageId)
+                        val replyId = message.replyToMessage?.messageId ?: -1
+                        messageRepository.findBySessionAndTelegramMessageId(session, replyId)
+                            ?: messageRepository.findBySessionAndForwardedMessageId(session, replyId)
                     } else null
 
                     messageService.sendMessage(
@@ -189,9 +188,41 @@ class SessionHandler(
                             senderChatId = senderChatId,
                             text = null,
                             messageType = MessageType.VOICE,
-                            sender = null,
-                            senderType = SenderType.USER,
                             fileId = voice.fileId,
+                            telegramMessageId = message.messageId,
+                            forwardedMessageId = result?.messageId,
+                            replyTo = replyToEntity
+                        )
+                    )
+                }
+                message.hasVideo() -> {
+                    val video = message.video ?: return
+                    if (video.fileSize > 10 * 1024 * 1024) {
+                        val lang = userService.getUserInfo(senderChatId).language
+                        uiHandler.sendMessage(senderChatId, messageSourceService.getMessage("message.video.too.large", lang))
+                        return
+                    }
+                    val sendVideo = org.telegram.telegrambots.meta.api.methods.send.SendVideo.builder()
+                        .chatId(toChatId.toString())
+                        .video(org.telegram.telegrambots.meta.api.objects.InputFile(video.fileId))
+                        .caption(message.caption)
+                        .replyToMessageId(replyToMessageId)
+                        .build()
+                    val result = uiHandler.execute(sendVideo)
+
+                    val replyToEntity = if (message.isReply) {
+                        val replyId = message.replyToMessage?.messageId ?: -1
+                        messageRepository.findBySessionAndTelegramMessageId(session, replyId)
+                            ?: messageRepository.findBySessionAndForwardedMessageId(session, replyId)
+                    } else null
+
+                    messageService.sendMessage(
+                        SendMessageRequest(
+                            sessionId = sessionId,
+                            senderChatId = senderChatId,
+                            text = message.caption,
+                            messageType = MessageType.VIDEO,
+                            fileId = video.fileId,
                             telegramMessageId = message.messageId,
                             forwardedMessageId = result?.messageId,
                             replyTo = replyToEntity
@@ -200,7 +231,9 @@ class SessionHandler(
                 }
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            logger.error("Error forwarding message: ${e.message}", e)
+            val lang = userService.getUserInfo(senderChatId).language
+            uiHandler.sendMessage(senderChatId, messageSourceService.getMessage("message.error", lang, e.message ?: ""))
         }
     }
 
@@ -230,7 +263,7 @@ class SessionHandler(
                 messageRepository.save(originalMessage)
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            logger.error("Error editing message: ${e.message}", e)
         }
     }
 
